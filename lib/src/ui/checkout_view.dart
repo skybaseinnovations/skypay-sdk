@@ -262,6 +262,42 @@ class _CheckoutViewState extends State<CheckoutView> {
 
   Future<void> _markAsPaid() async {
     if (_activePayment == null || _isLoading) return;
+
+    final continueMode = _activePayment!.allowsContinueAfterMarkPaid;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Have you already sent the money?'),
+        content: Text(
+          continueMode
+              ? 'Only continue if you have already transferred the exact amount.\n\n'
+                  'Next: you’ll return to the merchant. They’ll verify your transfer and may '
+                  'email or notify you once it’s confirmed — access isn’t final until then.'
+              : 'Only continue if you have already transferred the exact amount.\n\n'
+                  'Next: you’ll stay on this screen while the merchant verifies your payment. '
+                  'We’ll continue when it’s confirmed.',
+          style: const TextStyle(fontSize: 14, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Not yet'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF16A34A),
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Yes, I’ve paid'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
     setState(() => _isLoading = true);
     try {
       final updated = await widget.client.updatePayment(_activePayment!.id, {
@@ -274,8 +310,10 @@ class _CheckoutViewState extends State<CheckoutView> {
         });
       }
       if (updated.allowsContinueAfterMarkPaid) {
-        if (mounted) setState(() => _awaitingReview = true);
-        _showSubmittedForReviewDialog(updated);
+        // Return to merchant immediately; admin Complete later still fires webhooks.
+        if (mounted) {
+          Navigator.of(context).pop(updated);
+        }
       } else {
         _startPollingAndProcessing();
       }
@@ -284,36 +322,6 @@ class _CheckoutViewState extends State<CheckoutView> {
       _showErrorDialog(e.toString());
       widget.onError?.call(e.toString());
     }
-  }
-
-  void _showSubmittedForReviewDialog(SkyPayment payment) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
-          children: [
-            Icon(Icons.check_circle_outline, color: Color(0xFF10B981)),
-            SizedBox(width: 8),
-            Flexible(child: Text('Submitted for review')),
-          ],
-        ),
-        content: const Text(
-          'You can leave this screen. The merchant will verify your transfer and update your order — you don’t need to wait here.',
-          style: TextStyle(fontSize: 14),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop(); // close dialog
-              Navigator.of(context).pop(payment); // leave checkout with waiting payment
-            },
-            child: const Text('Continue'),
-          ),
-        ],
-      ),
-    );
   }
 
   @override
@@ -933,7 +941,7 @@ class _CheckoutViewState extends State<CheckoutView> {
               const SizedBox(height: 16),
               _buildStep(1, 'Scan the QR code below using your banking app.'),
               _buildStep(2, 'Transfer the exact amount displayed below.'),
-              _buildStep(3, 'Tap "Mark as Paid" to complete verification.'),
+              _buildStep(3, 'Tap "Mark as Paid" after you have sent the money.'),
             ],
           ),
         ).animate().fadeIn().slideX(begin: -0.05),
@@ -981,7 +989,7 @@ class _CheckoutViewState extends State<CheckoutView> {
           ),
           const SizedBox(height: 8),
           const Text(
-            'You can leave this screen. The merchant will verify your transfer — you don’t need to wait here.',
+            'Returning you to the merchant. They’ll verify your transfer and may notify you when it’s confirmed.',
             style: TextStyle(color: Color(0xFF047857), fontSize: 12),
           ),
           const SizedBox(height: 16),
@@ -995,7 +1003,7 @@ class _CheckoutViewState extends State<CheckoutView> {
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            child: const Text('Continue'),
+            child: const Text('Return to merchant'),
           ),
         ],
       ),

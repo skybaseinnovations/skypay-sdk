@@ -108,7 +108,7 @@ class SkyPayment {
   ].contains(status);
   bool get isSuccess => ['complete', 'completed', 'success'].contains(status);
 
-  /// Manual Mode: customer may leave after mark paid when merchant chose continue.
+  /// Manual Mode: after Mark as Paid, checkout returns to merchant immediately when continue.
   bool get allowsContinueAfterMarkPaid =>
       (data?['after_mark_paid'] as String?) == 'continue';
 }

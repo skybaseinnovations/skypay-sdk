@@ -1,6 +1,6 @@
 ## 0.0.7
 
-* Manual Mode: support `after_mark_paid: continue` so payers can leave after mark paid
+* Manual Mode: confirm before Mark as Paid (setting-specific next-step copy); `continue` auto-returns to merchant, `wait` stays verifying until Complete
 * Show submitted-for-review UI instead of blocking verify overlay in continue mode
 * Expose `SkyPayment.allowsContinueAfterMarkPaid` from provider config
 
