@@ -97,3 +97,8 @@ See the [`example/`](example/) directory for a runnable demo app.
 BSD-3-Clause — see [LICENSE](LICENSE).
 
 Proudly built in Pokhara, Nepal — a product by **Skybase Innovations**.
+
+## Payment screenshots (Manual providers)
+
+Payers can attach a screenshot before marking a payment as paid, and merchants can require it.
+On iOS add `NSPhotoLibraryUsageDescription` to your app's `Info.plist`.

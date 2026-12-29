@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import '../models.dart';
 import '../api_client.dart';
 import 'payment_screen.dart';
@@ -260,9 +261,54 @@ class _CheckoutViewState extends State<CheckoutView> {
     }
   }
 
+  Future<void> _attachScreenshot() async {
+    if (_activePayment == null || _isLoading) return;
+    final image = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1600,
+      imageQuality: 85,
+    );
+    if (image == null || !mounted) return;
+
+    setState(() => _isLoading = true);
+    try {
+      await widget.client.uploadScreenshot(_activePayment!.id, image.path);
+      final updated = await widget.client.getPaymentStatus(_activePayment!.id);
+      if (mounted) setState(() => _activePayment = updated);
+    } catch (e) {
+      _showErrorDialog(e.toString());
+      widget.onError?.call(e.toString());
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Widget _buildScreenshotPicker() {
+    final attached = _activePayment?.hasScreenshot ?? false;
+    final required = _activePayment?.screenshotRequired ?? false;
+
+    return OutlinedButton.icon(
+      onPressed: _isLoading ? null : _attachScreenshot,
+      icon: Icon(attached ? Icons.check_circle : Icons.image_outlined),
+      label: Text(
+        attached
+            ? 'Screenshot attached. Tap to replace'
+            : 'Attach payment screenshot (${required ? 'required' : 'optional'})',
+      ),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(52),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+    );
+  }
+
   Future<void> _markAsPaid() async {
     if (_activePayment == null || _isLoading) return;
 
+    if (_activePayment!.screenshotRequired && !_activePayment!.hasScreenshot) {
+      _showErrorDialog('Attach a screenshot of your payment first.');
+      return;
+    }
     final continueMode = _activePayment!.allowsContinueAfterMarkPaid;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -954,8 +1000,13 @@ class _CheckoutViewState extends State<CheckoutView> {
             (_activePayment?.status == 'waiting' &&
                 (_activePayment?.allowsContinueAfterMarkPaid ?? false)))
           _buildSubmittedForReviewCard()
-        else if (!_isVerifying)
+        else if (!_isVerifying) ...[
+          if (_activePayment?.acceptsScreenshot ?? false) ...[
+            _buildScreenshotPicker(),
+            const SizedBox(height: 12),
+          ],
           _buildMarkAsPaidButton(),
+        ],
       ],
     );
   }

@@ -90,6 +90,17 @@ class SkyPayClient {
     return SkyPayment.fromJson(data);
   }
 
+  /// Attaches the payer's proof of a Manual transfer.
+  Future<void> uploadScreenshot(String paymentId, String filePath) async {
+    final url = Uri.parse('$baseUrl/payments/$paymentId/screenshot');
+    _log('POST $url');
+    final request = http.MultipartRequest('POST', url)
+      ..headers.addAll({'Accept': 'application/json', 'Key': apiKey})
+      ..files.add(await http.MultipartFile.fromPath('screenshot', filePath));
+    final response = await http.Response.fromStream(await request.send());
+    _handleResponse(response, 'Failed to upload the screenshot');
+  }
+
   Future<SkyPayment> getPaymentStatus(String paymentId) async {
     final url = Uri.parse('$baseUrl/payments/$paymentId');
     _log('GET $url');

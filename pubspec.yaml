@@ -1,6 +1,6 @@
 name: skypay_sdk
 description: Seamless payment integration for Flutter with SkyPay SDK – Simplify and secure payments in your apps effortlessly.
-version: 0.0.7
+version: 0.0.8
 homepage: https://skypay.dev
 repository: https://github.com/skybaseinnovations/skypay-sdk
 issue_tracker: https://github.com/skybaseinnovations/skypay-sdk/issues
@@ -13,6 +13,7 @@ dependencies:
   flutter:
     sdk: flutter
   http: ^1.1.0
+  image_picker: ^1.1.2
   flutter_inappwebview: ^6.1.5
   url_launcher: ^6.2.3
   intl: ^0.19.0

@@ -1,3 +1,8 @@
+## 0.0.8
+
+* Manual Mode: payers can attach a payment screenshot, and merchants can require one. Shown only when the server supports it.
+* Adds `image_picker`; on iOS add `NSPhotoLibraryUsageDescription` to your `Info.plist`.
+
 ## 0.0.7
 
 * Manual Mode: confirm before Mark as Paid (setting-specific next-step copy); `continue` auto-returns to merchant, `wait` stays verifying until Complete

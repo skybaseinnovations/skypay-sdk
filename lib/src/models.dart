@@ -57,6 +57,7 @@ class SkyPayment {
   final double providerFee;
   final double vatAmount;
   final Map<String, dynamic>? data;
+  final bool hasScreenshot;
 
   SkyPayment({
     required this.id,
@@ -71,6 +72,7 @@ class SkyPayment {
     this.providerFee = 0.0,
     this.vatAmount = 0.0,
     this.data,
+    this.hasScreenshot = false,
   });
 
   factory SkyPayment.fromJson(Map<String, dynamic> json) {
@@ -95,10 +97,17 @@ class SkyPayment {
       data: json['data'] is Map
           ? Map<String, dynamic>.from(json['data'])
           : null,
+      hasScreenshot: json['has_screenshot'] == true,
     );
   }
 
-  bool get isTerminal => [
+  /// Older servers send no screenshot rule and have no upload endpoint.
+  bool get acceptsScreenshot => data?['screenshot'] != null;
+
+  /// Whether the merchant requires a screenshot before "Mark as Paid".
+  bool get screenshotRequired => data?['screenshot'] == 'required';
+
+bool get isTerminal => [
     'complete',
     'completed',
     'success',
